@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#6750A4">
+  <meta name="description" content="Mi rutina visual: organizador diario accesible para niños y familias.">
+  <title>Mi rutina visual</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">✓</div>
+        <div>
+          <p class="eyebrow">Organizador diario</p>
+          <h1>Mi rutina visual</h1>
+        </div>
+      </div>
+      <button class="icon-button" id="settingsBtn" type="button" aria-label="Abrir ajustes" title="Ajustes">⚙️</button>
+    </header>
+
+    <main id="main">
+      <section class="welcome-card" aria-labelledby="welcomeTitle">
+        <div>
+          <p class="eyebrow">Hoy</p>
+          <h2 id="welcomeTitle">Una cosa a la vez</h2>
+          <p id="todayText" class="muted"></p>
+        </div>
+        <label class="name-control">
+          <span>Nombre</span>
+          <input id="childName" type="text" maxlength="30" placeholder="Ej.: Mateo" autocomplete="off">
+        </label>
+      </section>
+
+      <section class="panel" aria-labelledby="routineTitle">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Paso a paso</p>
+            <h2 id="routineTitle">Rutina del día</h2>
+          </div>
+          <div class="progress-ring" id="progressRing" aria-label="Progreso de la rutina">
+            <span id="progressValue">0%</span>
+          </div>
+        </div>
+
+        <div class="time-tabs" role="tablist" aria-label="Momentos del día">
+          <button class="time-tab active" role="tab" aria-selected="true" data-time="manana" type="button"><span aria-hidden="true">☀️</span>Mañana</button>
+          <button class="time-tab" role="tab" aria-selected="false" data-time="tarde" type="button"><span aria-hidden="true">🌤️</span>Tarde</button>
+          <button class="time-tab" role="tab" aria-selected="false" data-time="noche" type="button"><span aria-hidden="true">🌙</span>Noche</button>
+        </div>
+
+        <div id="routineList" class="routine-list" aria-live="polite"></div>
+        <div id="emptyRoutine" class="empty-state">
+          <span class="empty-icon" aria-hidden="true">🧩</span>
+          <strong>Todavía no hay actividades</strong>
+          <p>Elegí una actividad de abajo para comenzar.</p>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="activitiesTitle">
+        <div class="section-head compact">
+          <div>
+            <p class="eyebrow">Elegí y agregá</p>
+            <h2 id="activitiesTitle">Actividades</h2>
+          </div>
+          <button class="secondary-button" id="customActivityBtn" type="button">＋ Crear</button>
+        </div>
+
+        <label class="search-box">
+          <span aria-hidden="true">🔎</span>
+          <span class="sr-only">Buscar actividades</span>
+          <input id="searchInput" type="search" placeholder="Buscar actividad...">
+        </label>
+        <div class="filter-chips" id="categoryFilters" aria-label="Filtrar por categoría"></div>
+        <div class="activity-grid" id="activityBank"></div>
+        <p id="noResults" class="no-results" hidden>No encontramos actividades con ese filtro.</p>
+      </section>
+
+      <section class="panel summary-panel" aria-labelledby="summaryTitle">
+        <div class="section-head compact">
+          <div>
+            <p class="eyebrow">Resumen</p>
+            <h2 id="summaryTitle">Mi día</h2>
+          </div>
+          <button class="secondary-button" id="printBtn" type="button">🖨️ Imprimir</button>
+        </div>
+        <div class="summary-grid">
+          <div><strong id="totalCount">0</strong><span>Actividades</span></div>
+          <div><strong id="doneCount">0</strong><span>Completadas</span></div>
+          <div><strong id="pendingCount">0</strong><span>Pendientes</span></div>
+        </div>
+        <div class="summary-actions">
+          <button class="primary-button" id="completeNextBtn" type="button">Completar siguiente</button>
+          <button class="danger-button" id="clearBtn" type="button">Vaciar rutina</button>
+        </div>
+      </section>
+    </main>
+
+    <footer>Los cambios se guardan automáticamente en este dispositivo.</footer>
+  </div>
+
+  <dialog id="customDialog" class="modal">
+    <form id="customForm" method="dialog">
+      <div class="modal-head"><h2>Nueva actividad</h2><button class="icon-button" value="cancel" aria-label="Cerrar" type="submit">✕</button></div>
+      <label>Nombre de la actividad<input id="customLabel" required maxlength="40" placeholder="Ej.: Preparar la mochila"></label>
+      <label>Ícono<select id="customIcon"><option>⭐</option><option>🎒</option><option>🧸</option><option>🧠</option><option>🎨</option><option>🏠</option><option>💧</option><option>🌈</option></select></label>
+      <label>Categoría<select id="customCategory"><option value="cuidado">Cuidado personal</option><option value="escuela">Escuela</option><option value="comida">Comidas</option><option value="juego">Juego y calma</option><option value="casa">Casa</option></select></label>
+      <div class="modal-actions"><button class="secondary-button" value="cancel" type="submit">Cancelar</button><button class="primary-button" id="saveCustomBtn" value="default" type="submit">Guardar actividad</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="settingsDialog" class="modal">
+    <form method="dialog">
+      <div class="modal-head"><h2>Ajustes</h2><button class="icon-button" value="cancel" aria-label="Cerrar" type="submit">✕</button></div>
+      <label class="switch-row"><span><strong>Texto grande</strong><small>Aumenta el tamaño de lectura</small></span><input id="largeTextToggle" type="checkbox" role="switch"></label>
+      <label class="switch-row"><span><strong>Menos animaciones</strong><small>Reduce movimientos visuales</small></span><input id="reduceMotionToggle" type="checkbox" role="switch"></label>
+      <div class="data-actions">
+        <button class="secondary-button" id="exportBtn" type="button">Exportar respaldo</button>
+        <label class="secondary-button file-button">Importar respaldo<input id="importInput" type="file" accept="application/json"></label>
+      </div>
+      <p class="helper">El respaldo incluye nombre, actividades y progreso.</p>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

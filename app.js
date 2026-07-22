@@ -1,0 +1,51 @@
+'use strict';
+const STORAGE_KEY='miRutinaVisual.v2';
+const CATEGORIES={todos:'Todas',cuidado:'Cuidado personal',escuela:'Escuela',comida:'Comidas',juego:'Juego y calma',casa:'Casa'};
+const TIME_LABELS={manana:'Mañana',tarde:'Tarde',noche:'Noche'};
+const BASE_ACTIVITIES=[
+{id:'despertar',label:'Despertarse',icon:'☀️',category:'cuidado'},{id:'bano',label:'Bañarse',icon:'🚿',category:'cuidado'},{id:'dientes',label:'Cepillarse los dientes',icon:'🪥',category:'cuidado'},{id:'vestirse',label:'Vestirse',icon:'👕',category:'cuidado'},{id:'lavarse',label:'Lavarse las manos',icon:'🧼',category:'cuidado'},{id:'peinarse',label:'Peinarse',icon:'🪮',category:'cuidado'},
+{id:'escuela',label:'Ir a la escuela',icon:'🏫',category:'escuela'},{id:'tarea',label:'Hacer la tarea',icon:'📚',category:'escuela'},{id:'mochila',label:'Preparar la mochila',icon:'🎒',category:'escuela'},{id:'leer',label:'Leer un cuento',icon:'📖',category:'escuela'},
+{id:'desayuno',label:'Desayunar',icon:'🥣',category:'comida'},{id:'almuerzo',label:'Almorzar',icon:'🍽️',category:'comida'},{id:'merienda',label:'Merendar',icon:'🍎',category:'comida'},{id:'cena',label:'Cenar',icon:'🥗',category:'comida'},{id:'agua',label:'Tomar agua',icon:'💧',category:'comida'},
+{id:'jugar',label:'Jugar',icon:'🧸',category:'juego'},{id:'afuera',label:'Jugar afuera',icon:'⚽',category:'juego'},{id:'calma',label:'Momento de calma',icon:'🌈',category:'juego'},{id:'musica',label:'Escuchar música',icon:'🎵',category:'juego'},{id:'pantalla',label:'Tiempo de pantalla',icon:'🖥️',category:'juego'},
+{id:'ordenar',label:'Guardar los juguetes',icon:'🧺',category:'casa'},{id:'mascota',label:'Cuidar a la mascota',icon:'🐾',category:'casa'},{id:'dormir',label:'Dormir',icon:'🌙',category:'cuidado'}];
+const defaultState=()=>({name:'',currentTime:'manana',routine:{manana:[],tarde:[],noche:[]},customActivities:[],settings:{largeText:false,reduceMotion:false}});
+let state=loadState();let category='todos';let search='';
+const $=s=>document.querySelector(s);const $$=s=>[...document.querySelectorAll(s)];
+function loadState(){try{const parsed=JSON.parse(localStorage.getItem(STORAGE_KEY));return parsed?{...defaultState(),...parsed,routine:{...defaultState().routine,...parsed.routine},settings:{...defaultState().settings,...parsed.settings}}:defaultState()}catch{return defaultState()}}
+function saveState(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch{toast('No se pudo guardar en este navegador')}}
+function allActivities(){return [...BASE_ACTIVITIES,...state.customActivities]}
+function getActivity(id){return allActivities().find(a=>a.id===id)}
+function uid(){return `${Date.now()}-${Math.random().toString(36).slice(2,8)}`}
+function escapeHtml(value){return String(value).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
+function render(){applySettings();renderDate();renderTabs();renderFilters();renderBank();renderRoutine();renderSummary();$('#childName').value=state.name}
+function renderDate(){const date=new Intl.DateTimeFormat('es-AR',{weekday:'long',day:'numeric',month:'long'}).format(new Date());$('#todayText').textContent=date.charAt(0).toUpperCase()+date.slice(1)}
+function renderTabs(){$$('.time-tab').forEach(btn=>{const active=btn.dataset.time===state.currentTime;btn.classList.toggle('active',active);btn.setAttribute('aria-selected',active)})}
+function renderFilters(){const wrap=$('#categoryFilters');wrap.innerHTML=Object.entries(CATEGORIES).map(([key,label])=>`<button class="chip ${category===key?'active':''}" data-category="${key}" type="button">${label}</button>`).join('')}
+function renderBank(){const q=search.trim().toLocaleLowerCase('es');const items=allActivities().filter(a=>(category==='todos'||a.category===category)&&a.label.toLocaleLowerCase('es').includes(q));$('#activityBank').innerHTML=items.map(a=>`<button class="activity-card" data-add="${a.id}" type="button" aria-label="Agregar ${escapeHtml(a.label)}"><span class="add-mark" aria-hidden="true">＋</span><span class="activity-icon" aria-hidden="true">${a.icon}</span><strong>${escapeHtml(a.label)}</strong><small>${CATEGORIES[a.category]}</small></button>`).join('');$('#noResults').hidden=items.length>0}
+function renderRoutine(){const items=state.routine[state.currentTime];$('#emptyRoutine').hidden=items.length>0;$('#routineList').innerHTML=items.map((entry,index)=>{const a=getActivity(entry.activityId)||{label:'Actividad',icon:'⭐',category:'juego'};return `<article class="routine-item ${entry.done?'done':''}" data-entry="${entry.uid}"><button class="check-button" data-action="toggle" aria-label="${entry.done?'Marcar pendiente':'Marcar completada'}">${entry.done?'✓':''}</button><div class="routine-copy"><div class="routine-label"><span aria-hidden="true">${a.icon}</span> ${escapeHtml(a.label)}</div><div class="routine-meta">Paso ${index+1} de ${items.length} · ${TIME_LABELS[state.currentTime]}</div></div><div class="routine-controls"><button class="mini-button" data-action="up" aria-label="Subir actividad" ${index===0?'disabled':''}>↑</button><button class="mini-button" data-action="down" aria-label="Bajar actividad" ${index===items.length-1?'disabled':''}>↓</button><button class="mini-button" data-action="remove" aria-label="Quitar actividad">✕</button></div></article>`}).join('')}
+function totals(){const all=Object.values(state.routine).flat();return{total:all.length,done:all.filter(x=>x.done).length}}
+function renderSummary(){const {total,done}=totals();const percent=total?Math.round(done/total*100):0;$('#totalCount').textContent=total;$('#doneCount').textContent=done;$('#pendingCount').textContent=total-done;$('#progressValue').textContent=`${percent}%`;$('#progressRing').style.setProperty('--progress',`${percent*3.6}deg`);$('#completeNextBtn').disabled=total===done}
+function addActivity(id){state.routine[state.currentTime].push({uid:uid(),activityId:id,done:false});saveState();renderRoutine();renderSummary();toast('Actividad agregada')}
+function routineAction(uidValue,action){const list=state.routine[state.currentTime];const index=list.findIndex(x=>x.uid===uidValue);if(index<0)return;if(action==='toggle')list[index].done=!list[index].done;if(action==='remove')list.splice(index,1);if(action==='up'&&index>0)[list[index-1],list[index]]=[list[index],list[index-1]];if(action==='down'&&index<list.length-1)[list[index+1],list[index]]=[list[index],list[index+1]];saveState();renderRoutine();renderSummary()}
+function completeNext(){for(const time of ['manana','tarde','noche']){const next=state.routine[time].find(x=>!x.done);if(next){next.done=true;state.currentTime=time;saveState();render();toast('¡Muy bien! Paso completado');return}}}
+function clearRoutine(){if(!totals().total)return toast('La rutina ya está vacía');if(confirm('¿Querés borrar todas las actividades de la rutina?')){state.routine={manana:[],tarde:[],noche:[]};saveState();render();toast('Rutina vaciada')}}
+function applySettings(){document.body.classList.toggle('large-text',state.settings.largeText);document.body.classList.toggle('reduce-motion',state.settings.reduceMotion);$('#largeTextToggle').checked=state.settings.largeText;$('#reduceMotionToggle').checked=state.settings.reduceMotion}
+let toastTimer;function toast(message){const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),1800)}
+function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='mi-rutina-visual-respaldo.json';a.click();URL.revokeObjectURL(url);toast('Respaldo exportado')}
+function importData(file){if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const parsed=JSON.parse(reader.result);if(!parsed.routine)throw new Error();state={...defaultState(),...parsed,routine:{...defaultState().routine,...parsed.routine},settings:{...defaultState().settings,...parsed.settings}};saveState();render();toast('Respaldo importado')}catch{alert('El archivo no es un respaldo válido.')}};reader.readAsText(file)}
+function bind(){
+$('#childName').addEventListener('input',e=>{state.name=e.target.value;saveState()});
+$$('.time-tab').forEach(btn=>btn.addEventListener('click',()=>{state.currentTime=btn.dataset.time;saveState();renderTabs();renderRoutine()}));
+$('#categoryFilters').addEventListener('click',e=>{const btn=e.target.closest('[data-category]');if(btn){category=btn.dataset.category;renderFilters();renderBank()}});
+$('#searchInput').addEventListener('input',e=>{search=e.target.value;renderBank()});
+$('#activityBank').addEventListener('click',e=>{const btn=e.target.closest('[data-add]');if(btn)addActivity(btn.dataset.add)});
+$('#routineList').addEventListener('click',e=>{const btn=e.target.closest('[data-action]');const item=e.target.closest('[data-entry]');if(btn&&item)routineAction(item.dataset.entry,btn.dataset.action)});
+$('#completeNextBtn').addEventListener('click',completeNext);$('#clearBtn').addEventListener('click',clearRoutine);$('#printBtn').addEventListener('click',()=>window.print());
+$('#customActivityBtn').addEventListener('click',()=>{$('#customForm').reset();$('#customDialog').showModal();setTimeout(()=>$('#customLabel').focus(),50)});
+$('#customForm').addEventListener('submit',e=>{if(e.submitter?.value==='cancel')return; e.preventDefault();const label=$('#customLabel').value.trim();if(!label)return;state.customActivities.push({id:`custom-${uid()}`,label,icon:$('#customIcon').value,category:$('#customCategory').value});saveState();$('#customDialog').close();renderBank();toast('Actividad personalizada creada')});
+$('#settingsBtn').addEventListener('click',()=>$('#settingsDialog').showModal());
+$('#largeTextToggle').addEventListener('change',e=>{state.settings.largeText=e.target.checked;saveState();applySettings()});$('#reduceMotionToggle').addEventListener('change',e=>{state.settings.reduceMotion=e.target.checked;saveState();applySettings()});
+$('#exportBtn').addEventListener('click',exportData);$('#importInput').addEventListener('change',e=>importData(e.target.files[0]));
+}
+render();bind();
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
